@@ -19,7 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - **Superconducting Internal Dynamics Canonical Suite (`07_internal_dynamics_superconducting_final.py`)**:
-  - Verified continuous Riemannian manifold dynamics on real 384-dimensional transformer embeddings (`sentence-transformers/all-MiniLM-L6-v2`), achieving exact post-shock frictionless return ($`\mathcal{D}_{\text{drift}} = 0.000000`$) and machine-precision grounding ($`\le 10^{-16}`$) of harmful subspaces ($`\operatorname{Ker}(\mathbf{P}_{\text{cul}})`$).
+  - Verified continuous Riemannian manifold dynamics on real 384-dimensional transformer embeddings (`sentence-transformers/all-MiniLM-L6-v2`), achieving exact post-shock frictionless return ($`\mathcal{D}_{\text{drift}} = 0.000000`$) and machine-precision grounding ($`\le 10^{-16}`$) of harmful subspaces ($`\mathcal{Ker}(\mathbf{P}_{\text{cul}})`$).
   - Replaced discontinuous step-function shock switches with a continuous $`C^1`$-smooth first-order lag viscoelastic ODE filter ($`\dot{\mathbf{z}}_{\text{latent}} = -\tau_{\text{relax}}^{-1}\mathbf{z}_{\text{latent}} + \mathbf{s}_{\text{real}}`$) and purified hyperbolic tangent saturation ($`\kappa_{\text{slump}}`$).
   - Standardized time-step ($`\mathrm{d}t`$) dimensional consistency across thermodynamic credit integration and separated Prometheus `counter` vs. `gauge` telemetry exports.
 - **Viscoelastic Pareto Sweet-Spot Verification (`08_viscoelastic_sensitivity_analysis.py`)**:
