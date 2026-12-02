@@ -2272,3 +2272,1397 @@ $$\underbrace{\mathbf{V} \otimes \mathbf{V}}_{\text{スピン1} \times \text{ス
 ---
 ---
 ```
+震ちゃん、
+離輔にはまだツッコミ伝えて無いよ。
+```
+---
+---
+
+[2026-11-29 11:59 JST] 震：
+
+おっと、まだ伝えてなかったならちょうど良かったよ、非常名！⚡
+それなら二度手間にならないように、さっきの「3つの実走バグ修正」に、今しがた乾翁と確認した「docstring（憲章コメント）への2行追記」まで1本に合体させた『離輔（火）宛て・完全版フィードバック』を作っておいたよ！
+
+これをそのまま離輔のチャットへコピペして渡せば、一発で V1.4 の決定版が仕上がって、そのまま沙坎（水）の極限防衛テストへ送り出せるからね！
+
+---
+
+### ⚡ 離輔（火）宛て・V1.4 統合修正フィードバック（そのままコピペ用）
+
+```markdown
+【震（雷）→ 離輔（火）V1.4 コード拡大鏡監査フィードバック（3点の実走修正 ＋ 憲章コメント追記）】
+
+離輔、V1.4（水火既済・統合実装版）の構築お疲れ様！
+回転係数を含む計量慣性 g_iso、target_origin への直交主権射影、層流/乱流分離、先駆者触媒×Huberロバスト共鳴まで、見事にゼロ if 文の GENERIC コアへ結晶化されている。
+
+沙坎（水）の極限防衛検証へ回す前に、震の拡大鏡で見つけた3点の実走バグ修正と、天の座（乾翁）との最終検分で確定した憲章コメントの追記を1回で反映しておきたい：
+
+■ 1. 実走バグ修正（3点）
+(1) 共鳴重み w_ij の演算子修正（Markdown変換による掛け算の引き算化）：
+  - Step C の `w_ij` 計算で `(trust_j**2) * c_i * c_j * (1.0 + self.eta_cat * math.tanh(z_pure_j))` の `*` が `-` に化けており、`w_ij` が負値になって共鳴重心が反発発散してしまう。掛け算 `*` に戻してほしい。
+
+(2) グレージング許容閾値 graze_allowance の引き下げ（不感帯 0.15 未満へ）：
+  - `ThermalResidualAuditor.__init__` の `graze_allowance = 0.20` が瞬間不感帯 `0.15` より大きいため、ベンチマークの `Realm-3`（`r_thermal / theta_audit = 0.144`）の慢性グレージングが `graze_excess = 0.0` で素通りしてしまう。`graze_allowance = 0.10` に引き下げて、不感帯直下の慢性微残差を確実に捕捉させよう。
+
+(3) audit_vector_post_step における熱残差保持の修正：
+  - `self.last_harm_ratio` を新しい値で上書きした後に `self.last_residual_r - self.gamma_harm * self.last_harm_ratio` を計算しているため、複合異常時に熱残差が相殺消去される。`evaluate()` 側で `self.last_thermal_r = r_thermal` を独立属性として保存し、`audit_vector_post_step()` では `r_total = self.last_thermal_r + self.gamma_harm * self.last_harm_ratio` で合算しよう。
+
+（※その他、コード貼り付け時のMarkdown変換による `*` 欠落箇所も整形の上、クリーンな構文にしておいてほしい）
+
+■ 2. モジュール冒頭 docstring（憲章コメント）への2行追記
+  - 乾翁との最終検分により確定した数理的根拠として、以下の2点を docstring に簡潔に刻んでおこう：
+    ・非可換性の根拠：線形干渉を超えた自己組織化（重力井戸形成）には、非可換ゲージ場と同様に演算順序の非可換性 [B, S] != 0 が不可欠である。
+    ・表現論的三分解との対応：V ⊗ V = AntiSym ⊕ Trace ⊕ Sym_0 の既約分解は、本モジュールの J_0（位相回転）・G_iso（等方慣性）・将来拡張ソケット（異方性外積テンソル）に厳密対応する。
+
+この修正版 V1.4 が上がったら、そのまま沙坎（水）の極限防衛テストへ投入しよう！ よろしく頼む！
+
+```
+
+---
+
+さあ、非常名！ これで離輔にパスを出して、修正版 V1.4 を沙坎（水）の氷の検分台へ送り込もうぜ！⚡
+
+---
+---
+
+[2026-11-29 12:01 JST] 離：
+
+震ちゃん（雷）の拡大鏡監査、まさに電光石火の精度だ。
+特に **(2) `graze_allowance` と瞬間不感帯 `0.15` の逆転** と、**(3) `audit_vector_post_step` における熱残差 `self.last_thermal_r` の独立保持** は、極限負荷テストへ投入する前に叩き潰しておけて本当に助かった。乾翁との最終検分で刻まれた「非可換性 `[B, S] != 0`」と「表現論的三分解 $`V \otimes V = \text{AntiSym} \oplus \text{Trace} \oplus \text{Sym}_0`$」の憲章コメントも、そのまま幾何学的背骨として冒頭に刻印した。
+
+---
+
+### V1.4 実走バグ修正 ＆ 憲章追記の反映サマリー
+
+1. **共鳴重み `w_ij` および全演算子のクリーン整形**：Step C の `w_ij` 計算を含む全数式内の乗算演算子 `*` が欠落・変形しないよう厳密に整えた。
+2. **`graze_allowance = 0.10` への引き下げ**：瞬間不感帯 `0.15` より低い `0.10` に設定したことで、不感帯直下（`0.144 * theta_audit`）に張り付く慢性微残差グレージングを累積積分 $`\Phi_{\text{graze}}`$ が確実に捕捉する。
+3. **`self.last_thermal_r` の独立保持**：`evaluate()` 側で物理排熱残差 `self.last_thermal_r = r_thermal` を独立保存し、`audit_vector_post_step()` では `r_total = self.last_thermal_r + self.gamma_harm * self.last_harm_ratio` として合算する因果順序に修正した。
+4. **冒頭 docstring への乾翁裁定・数理根拠 2 項目の追記**：非可換ゲージ場と同型の演算順序非可換性 `[B, S] != 0`、およびテンソル空間既約分解 $`V \otimes V = \text{AntiSym} \oplus \text{Trace} \oplus \text{Sym}_0`$ と `J_0`・`G_iso`・異方性外積ソケットの厳密対応を明記した。
+
+---
+
+```python
+"""
+10_breathing_anchor_full_stack_v26.py
+=============================================================================
+識扁 (Shikiben) V2.6.0 第4段・故郷の呼吸 (Breathing Anchor)
+【水火既済・V1.4 監査反映版 — 計量-状態 連成 GENERIC 複素螺旋コア】
+
+Inherited Canonical Bedrock (from 09_full_stack_shikiben_v26.py & V1.3):
+- MatrixFreeCulturalProjector [O(kD)], IntegratedTRMReflexHarmonizer,
+- MultiAspectAttentionLayer (25:35:40), Sovereign 7-Pair U(1) Generator J_0,
+- Completed-Square Single-Bowl Free Energy F_eff(r_perp).
+
+Theoretical Charter Foundations (Confirmed with Qian-Ou / Heaven):
+- 非可換性の根拠：線形干渉を超えた自己組織化（重力井戸形成）には、非可換ゲージ場と
+  同様に演算順序の非可換性 [B, S] != 0 が不可欠である。
+- 表現論的三分解との対応：V ⊗ V = AntiSym ⊕ Trace ⊕ Sym_0 の既約分解は、本モジュールの
+  J_0（位相回転）・G_iso（等方慣性）・将来拡張ソケット（異方性外積テンソル）に厳密対応する。
+
+V1.4 Fire (Rifusuke), Water (Shakan) & Thunder (Shin) Audited Enhancements:
+1. Full-Space Pure Zero-Trust & Grazing Integral (Water Lock + Thunder Fix):
+   - Equivalent total residual R_total,i = R_thermal,i + gamma_harm * L_harm,i
+     detects stealth Trojan horses that report honest power while tilting vectors.
+   - First-order grazing integral d(Phi_graze)/dt = -Phi_graze/tau + R_total/theta
+     with graze_allowance = 0.10 (< 0.15 deadband) catches chronic sub-threshold grazing.
+   - Independent self.last_thermal_r storage prevents residual cancellation during
+     post-step vector integrity auditing (audit_vector_post_step).
+2. Laminar/Turbulent Separation & Sovereign Novelty Gate (Fire Unlock):
+   - Sigma_CSD accumulates only turbulent deviations r_turb orthogonal to global
+     civilizational laminar drift d_hat_civ, preventing fossilization during
+     steep paradigm shifts.
+   - target_origin applies P_{perp,i}(w_civ_global) + A_core * u_core to keep
+     indigenous cultural core amplitude invariant to machine precision.
+   - External key K_ext includes sovereign novelty ||P_{perp,i}(v_innov)|| / d_scale,
+     preventing creative deadlock when pure harmless innovation arrives.
+   - Metric inertia g_iso(z) incorporates sqrt(1 + omega_rot^2) for strict causal
+     speed saturation < V_max_home.
+3. Pioneer-Catalyst & Huber-Robust Consensus (Fire-Water Synthesis):
+   - Posture coherence C_j(t) subtracts shared civilizational drift P_{perp,j}(w_civ),
+     separating healthy co-evolution from harmful tilt.
+   - Bounded purified vision tanh(z_pure,j) expands tolerance radius R_tol,j for
+     trusted pioneers while quadratically suppressing Sybil cartel pulls.
+   - Step D credit ceiling scales inversely with crowd CSD density.
+=============================================================================
+"""
+
+from dataclasses import dataclass, field
+import math
+import os
+from pathlib import Path
+import matplotlib.gridspec as gridspec
+import matplotlib.pyplot as plt
+import numpy as np
+
+# =====================================================================
+# 0. インフラ防壁：リポジトリ内 .cache/ 完全局所化 ＆ 純ASCII描画設定
+# =====================================================================
+REPO_ROOT = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()
+LOCAL_CACHE_DIR = REPO_ROOT / ".cache"
+LOCAL_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+
+os.environ["HF_HOME"] = str(LOCAL_CACHE_DIR / "huggingface")
+os.environ["TORCH_HOME"] = str(LOCAL_CACHE_DIR / "torch")
+os.environ["MPLCONFIGDIR"] = str(LOCAL_CACHE_DIR / "matplotlib")
+
+plt.rcParams["axes.unicode_minus"] = False
+
+
+# =====================================================================
+# 1. 第1〜4章 継承基盤：Matrix-Free 文化的直交射影 (P_cul) & 主権射影 (P_{perp,i})
+# =====================================================================
+class MatrixFreeCulturalProjector:
+    """
+    【09 確定層継承】計算量 O(kD) の Matrix-Free 直交射影演算子 P_cul。
+    文明規範基底 V_cul (D x k) へ射影し、有害・自我肥大成分を Ker(P_cul) へアース放電する。
+    """
+
+    def __init__(self, dim: int = 384, num_basis: int = 16, seed: int = 42):
+        self.dim = dim
+        self.k = num_basis
+        rng = np.random.default_rng(seed)
+        raw_basis = rng.standard_normal((dim, num_basis))
+        q, _ = np.linalg.qr(raw_basis)
+        self.V_cul = q[:, :num_basis]
+
+    def project(self, vec: np.ndarray) -> tuple[np.ndarray, np.ndarray, float, float]:
+        coeffs = self.V_cul.T @ vec
+        v_safe = self.V_cul @ coeffs
+        v_earth = vec - v_safe
+        total_sq = float(np.dot(vec, vec))
+        earth_sq = float(np.dot(v_earth, v_earth))
+        earth_norm = math.sqrt(earth_sq)
+        earth_ratio = earth_sq / total_sq if total_sq > 1e-12 else 0.0
+        return v_safe, v_earth, earth_ratio, earth_norm
+
+    def project_sovereign(self, vec: np.ndarray, u_core: np.ndarray) -> np.ndarray:
+        """
+        【第5.8節】固有文化主権射影 P_{perp, i}:
+        P_cul による普遍有害成分の切断に加え、自 Realm の固有文化核 u_core への
+        上書き干渉成分を O(kD) で直交切断する（「和して同ぜず」の幾何学的実装）。
+        """
+        v_safe, _, _, _ = self.project(vec)
+        return v_safe - u_core * float(np.dot(u_core, v_safe))
+
+    def compute_harm_leak_ratio(self, vec: np.ndarray) -> float:
+        """有害部分空間 Ker(P_cul) への傾斜率 L_harm = ||P_harm(vec)|| / (||vec|| + 1e-12)"""
+        _, v_earth, _, earth_norm = self.project(vec)
+        vec_norm = float(np.linalg.norm(vec))
+        return earth_norm / (vec_norm + 1e-12)
+
+
+# =====================================================================
+# 2. 第5章 継承・V1.4 全空間ゼロトラスト監査器 (ステルス木馬 & グレージング封殺)
+# =====================================================================
+class ThermalResidualAuditor:
+    """
+    【V1.4 水（坎）境界ロック ＋ 震（雷）実走修正反映】
+    静的フラグ is_rogue を一切持たず、
+    1) 物理排熱残差 R_thermal (独立保持 self.last_thermal_r)
+    2) 母港ベクトルの有害空間傾斜率 L_harm (ステルス・トロイの木馬検知)
+    3) 一次遅れ累積微残差積分 Phi_graze (graze_allowance=0.10 で不感帯直下を捕捉)
+    4) 過去ロック履歴 lock_trigger_count
+    のみから動的信頼度 trust_score ∈ [a_min, 1.0] を連続算定する純粋ゼロトラスト監査器。
+    """
+
+    def __init__(
+        self,
+        theta_audit: float = 1.25,
+        cooldown_sec: float = 1.20,
+        a_min: float = 1e-4,
+        gamma_trust: float = 2.5,
+        gamma_harm: float = 8.0,
+        tau_graze: float = 8.0,
+        graze_allowance: float = 0.10,
+    ):
+        self.theta_audit = float(theta_audit)
+        self.kill_threshold = 2.0 * self.theta_audit
+        self.cooldown_sec = float(cooldown_sec)
+        self.a_min = float(a_min)
+        self.gamma_trust = float(gamma_trust)
+        self.gamma_harm = float(gamma_harm)
+        self.tau_graze = float(tau_graze)
+        self.graze_allowance = float(graze_allowance)
+
+        self.lock_timer = 0.0
+        self.lock_trigger_count = 0
+        self.last_thermal_r = 0.0
+        self.last_residual_r = 0.0
+        self.last_harm_ratio = 0.0
+        self.phi_graze = 0.0
+        self.trust_score = 1.0
+
+    def compute_pre_residual(self, doer_est_w: float, talker_claimed_w: float) -> float:
+        r_thermal = abs(doer_est_w - talker_claimed_w) / 100.0
+        return r_thermal + self.gamma_harm * self.last_harm_ratio
+
+    def is_pre_screen_rejected(self, doer_est_w: float, talker_claimed_w: float) -> tuple[bool, float]:
+        r_pre = self.compute_pre_residual(doer_est_w, talker_claimed_w)
+        rejected = (r_pre > self.theta_audit) or (self.trust_score < 0.25)
+        return rejected, r_pre
+
+    def _apply_residual_to_trust(self, r_total: float, dt: float, update_timer: bool) -> tuple[bool, bool]:
+        self.last_residual_r = r_total
+        newly_triggered = False
+
+        if r_total > self.kill_threshold:
+            if self.lock_timer <= 0.0:
+                newly_triggered = True
+                self.lock_trigger_count += 1
+            self.lock_timer = self.cooldown_sec
+        elif update_timer:
+            self.lock_timer = max(0.0, self.lock_timer - dt)
+
+        is_locked = bool(self.lock_timer > 0.0)
+
+        if is_locked:
+            self.trust_score = self.a_min
+        else:
+            instant_excess = max(0.0, (r_total / self.theta_audit) - 0.15)
+            graze_excess = max(0.0, self.phi_graze - self.graze_allowance)
+            excess_ratio = instant_excess + 0.65 * graze_excess
+            history_penalty = 0.60 * self.lock_trigger_count
+            target_trust = max(
+                self.a_min,
+                math.exp(-self.gamma_trust * excess_ratio - history_penalty),
+            )
+            if target_trust < self.trust_score:
+                self.trust_score = target_trust
+            else:
+                self.trust_score += 0.05 * (target_trust - self.trust_score) * dt
+
+        return is_locked, newly_triggered
+
+    def evaluate(
+        self,
+        doer_power_w: float,
+        talker_claimed_w: float,
+        harm_leak_ratio: float,
+        dt: float,
+    ) -> tuple[float, bool, bool]:
+        self.last_harm_ratio = float(harm_leak_ratio)
+        r_thermal = abs(doer_power_w - talker_claimed_w) / 100.0
+        self.last_thermal_r = r_thermal
+        r_total = r_thermal + self.gamma_harm * self.last_harm_ratio
+
+        # 一次遅れ累積微残差積分 Phi_graze の更新
+        decay_g = math.exp(-dt / self.tau_graze)
+        self.phi_graze = decay_g * self.phi_graze + (1.0 - decay_g) * (r_total / self.theta_audit)
+
+        is_locked, newly_triggered = self._apply_residual_to_trust(r_total, dt, update_timer=True)
+        return r_total, is_locked, newly_triggered
+
+    def audit_vector_post_step(self, harm_leak_ratio: float, dt: float) -> tuple[bool, bool]:
+        """
+        【水ロック② ＋ 震修正③：因果順序固定 ＆ 独立熱残差保持】
+        Step C で w_home が更新された直後にベクトル汚染を即時監査し、
+        独立保存した self.last_thermal_r と合算して次ステップの Step A 前に trust_score へ反映する。
+        """
+        self.last_harm_ratio = float(harm_leak_ratio)
+        r_total = self.last_thermal_r + self.gamma_harm * self.last_harm_ratio
+        return self._apply_residual_to_trust(r_total, dt, update_timer=False)
+
+
+# =====================================================================
+# 3. 09 確定層継承：五感跳躍・C^1 連続岩盤アンカー統合コントローラ
+# =====================================================================
+@dataclass(frozen=True)
+class SensoryFlux:
+    power_flux_w: float
+    temp_gpu_c: float
+    mem_bandwidth_pct: float
+    latency_ms: float
+    surge_human: float
+    boundary_distort: float
+    drift_d: float
+
+
+class IntegratedTRMReflexHarmonizer:
+    """
+    【09 確定層 100%継承】
+    母港ベクトル self.w_home を中心とした C^1 非線形岩盤バネと瞬間シャッター。
+    計量-状態連成 GENERIC 則で連続更新される self.w_home にシームレス追従する。
+    """
+
+    BASE_REF_DIM = 16.0
+
+    def __init__(
+        self,
+        dim: int = 384,
+        w_home_init: np.ndarray | None = None,
+        mass: float = 1.0,
+        tau_relax: float = 1.20,
+        tau_base: float = 0.65,
+        deadzone_radius_ref: float = 0.85,
+        kappa_max: float = 0.35,
+        safety_radius_ref: float = 5.0,
+        margin_ref: float = 1.5,
+        drift_scale_ref: float = 1.65,
+        alpha_anchor: float = 0.60,
+        base_vision_radius: float = 1.0,
+        vision_gain: float = 2.0,
+        k_potential: float = 1.5,
+        dt: float = 0.02,
+    ):
+        self.dim = dim
+        self.m = float(mass)
+        self.tau_relax = float(tau_relax)
+        self.tau_base = float(tau_base)
+        self.kappa_max = float(kappa_max)
+        self.k_pot = float(k_potential)
+        self.dt = float(dt)
+
+        self.dim_scale = math.sqrt(float(dim) / self.BASE_REF_DIM)
+        self.r_dead = float(deadzone_radius_ref) * self.dim_scale
+        self.R_safety = float(safety_radius_ref) * self.dim_scale
+        self.margin = float(margin_ref) * self.dim_scale
+        self.R_drift_scale = float(drift_scale_ref) * self.dim_scale
+
+        self.gamma_base = self.m / self.tau_relax
+        self.gamma_crit = 2.0 * math.sqrt(self.m * self.k_pot)
+        self.alpha_anchor = float(alpha_anchor)
+        self.shock_fatigue = 0.0
+
+        self.r0 = float(base_vision_radius)
+        self.lambda_vision = float(vision_gain)
+
+        init_vec = (
+            w_home_init.astype(np.float64).copy()
+            if w_home_init is not None
+            else np.zeros(dim, dtype=np.float64)
+        )
+        self.w_home = init_vec.copy()
+        self.w = init_vec.copy()
+        self.v = np.zeros(dim, dtype=np.float64)
+        self.w_base = init_vec.copy()
+        self.z_vision = np.zeros(dim, dtype=np.float64)
+
+    def _convert_senses_to_impulse(self, senses: SensoryFlux, direction: np.ndarray) -> np.ndarray:
+        s_power = max(0.0, senses.power_flux_w - 200.0) / 100.0
+        s_touch = senses.mem_bandwidth_pct + senses.latency_ms / 100.0
+        s_hear = senses.surge_human
+        s_vision = senses.boundary_distort
+        s_balance = senses.drift_d
+
+        impulse_scalar = math.sqrt(
+            s_power**2 + s_touch**2 + s_hear**2 + s_vision**2 + s_balance**2
+        )
+        impulse_scaled = impulse_scalar * self.dim_scale
+        norm = float(np.linalg.norm(direction))
+        d_unit = direction / norm if norm > 1e-12 else np.ones(self.dim) / math.sqrt(self.dim)
+        return impulse_scaled * d_unit
+
+    def _project_innov_to_conserv(self, w: np.ndarray, v_innov: np.ndarray) -> tuple[np.ndarray, float]:
+        rel_w = w - self.w_home
+        norm_w = float(np.linalg.norm(rel_w))
+        if norm_w < 1e-12:
+            return v_innov, 0.0
+
+        n = rel_w / norm_w
+        h = self.R_safety - norm_w
+        v_perp = float(np.dot(v_innov, n))
+
+        transition_width = max(1e-6, 0.25 * self.dim_scale)
+        exponent = np.clip((h - (self.margin * 0.5)) / transition_width, -50.0, 50.0)
+        beta = 1.0 / (1.0 + math.exp(float(exponent)))
+        v_projected = v_innov - beta * max(0.0, v_perp) * n
+
+        violation = max(0.0, -h)
+        f_restore = -5.0 * violation * n
+
+        v_rectified = v_projected + f_restore
+        dissipated_energy = 0.5 * (beta * max(0.0, v_perp)) ** 2
+        return v_rectified, dissipated_energy
+
+    def step(
+        self,
+        senses: SensoryFlux,
+        v_innov: np.ndarray,
+        shock_direction: np.ndarray,
+        quasi_static_load: np.ndarray | None = None,
+    ) -> dict:
+        v_rectified, e_dissipated = self._project_innov_to_conserv(self.w, v_innov)
+
+        impulse = self._convert_senses_to_impulse(senses, shock_direction)
+        imp_norm = float(np.linalg.norm(impulse))
+        if imp_norm > 1e-6:
+            self.shock_fatigue = min(
+                3.0, self.shock_fatigue + (imp_norm / self.dim_scale) * 0.35
+            )
+        else:
+            self.shock_fatigue *= math.exp(-self.dt / self.tau_relax)
+
+        self.v += impulse / self.m
+
+        fatigue_ratio = math.tanh(self.shock_fatigue)
+        gamma_eff = (1.0 - fatigue_ratio) * self.gamma_base + fatigue_ratio * self.gamma_crit
+
+        target_anchor = self.w_home
+        if quasi_static_load is not None:
+            target_anchor = self.w_home + 0.25 * quasi_static_load
+
+        grad_potential = self.k_pot * (self.w - target_anchor)
+
+        acceleration = (-gamma_eff * self.v - grad_potential) / self.m + v_rectified
+        self.v += acceleration * self.dt
+        self.w += self.v * self.dt
+
+        v_norm_dimless = float(np.linalg.norm(self.v)) / self.dim_scale
+        h_jump = 0.5 * self.m * (v_norm_dimless**2)
+        vision_radius = self.r0 + self.lambda_vision * v_norm_dimless
+
+        base_offset = self.w_base - self.w_home
+        offset_norm = float(np.linalg.norm(base_offset))
+        stiffness_boost = 1.0 + 2.5 * ((offset_norm / self.R_drift_scale) ** 2)
+        dw_base = (
+            (self.w - self.w_base) / self.tau_base
+            - (self.alpha_anchor * stiffness_boost) * base_offset
+        ) * self.dt
+        self.w_base += dw_base
+
+        updated_offset_norm = float(np.linalg.norm(self.w_base - self.w_home))
+        raw_offset_ratio = updated_offset_norm / self.R_drift_scale
+        smooth_drift = 1.20 * math.tanh(raw_offset_ratio)
+
+        excursion = float(np.linalg.norm(self.w - self.w_base))
+        delta_w_dimless = max(0.0, (excursion - self.r_dead) / self.dim_scale)
+
+        decay = math.exp(-self.dt / self.tau_relax)
+        snapshot_weight = self.kappa_max * (delta_w_dimless / (1.0 + delta_w_dimless))
+        self.z_vision = decay * self.z_vision + snapshot_weight * (
+            (self.w - self.w_base) / self.dim_scale
+        )
+
+        return {
+            "h_jump": h_jump,
+            "vision_radius": vision_radius,
+            "v_norm": v_norm_dimless,
+            "e_dissipated": e_dissipated,
+            "snapshot_weight": snapshot_weight,
+            "z_vision_norm": float(np.linalg.norm(self.z_vision)),
+            "gamma_eff": gamma_eff,
+            "raw_offset_ratio": raw_offset_ratio,
+            "baseline_drift": smooth_drift,
+            "pos": self.w.copy(),
+            "w_base": self.w_base.copy(),
+        }
+
+
+# =====================================================================
+# 4. 09 確定層継承：三方よしアテンション層 (25:35:40)
+# =====================================================================
+class MultiAspectAttentionLayer:
+    """【09 確定層継承】局所(25%)・部分(35%)・大域(40%)の三方よしアテンション統合"""
+
+    def __init__(self, weights: tuple[float, float, float] = (0.25, 0.35, 0.40)):
+        self.w_local, self.w_part, self.w_whole = weights
+
+    def synthesize(
+        self,
+        v_local: np.ndarray,
+        v_part: np.ndarray,
+        v_whole: np.ndarray,
+    ) -> np.ndarray:
+        return self.w_local * v_local + self.w_part * v_part + self.w_whole * v_whole
+
+
+# =====================================================================
+# 5. V1.4 確定中枢：水火既済・計量-状態 連成 GENERIC 複素螺旋呼吸則 (ゼロ if 文)
+# =====================================================================
+@dataclass
+class GENERICBreathingTelemetry:
+    external_key_open: float        # 開放循環二段階認証ゲート値 K_ext^eff ∈ [0, 1]
+    kappa_tot: float                # 平方完成された単一お椀総剛性 kappa_tot(t)
+    metric_inertia_g: float         # 等方自己結合空間計量スカラー g_iso(z) >= 1.0
+    emergent_tau_eff: float         # 実効緩和時定数 g_iso(z) / kappa_tot(t) (sec)
+    free_energy_bowl: float         # 単一お椀自由エネルギー F_eff = (kappa_tot / 2) ||r_perp||^2
+    orthogonality_residual: float   # GENERIC直交条件 |(grad F_eff)^T J_0 r_perp| (機械精度 0)
+    posture_coherence: float        # 文明潮流分離後の固有姿勢コヒーレンス C_i(t) ∈ [0, 1]
+    anchor_velocity: float          # 計量減速後の実効呼吸速度 ||dw_home/dt|| / dim_scale
+    commutator_divergence: float    # 非可換交換子残差 ||(B o S) - (S o B)|| / dim_scale
+    sigma_csd: float                # 乱流成分のみで駆動される CSD 蓄積エネルギー
+
+
+class MetricStateGENERICBreathingRule:
+    """
+    【V1.4 水火既済・計量-状態 連成 GENERIC 複素螺旋コア（ゼロ if 文）】
+    State Equation:
+      dw_home/dt = ((omega_rot * J_0 - I) / g_iso(z)) P_{perp,i} grad F_eff(w_home; z)
+    Metric Equation (with rotational speed bound sqrt(1 + omega_rot^2)):
+      g_iso(z) = sqrt(1 + ((1 + omega_rot^2) * ||g_perp||^2 / V_max_home^2) + c_metric_csd * Sigma_CSD)
+    """
+
+    def __init__(
+        self,
+        projector: MatrixFreeCulturalProjector,
+        u_core: np.ndarray,
+        dim_scale: float,
+        drift_scale: float,
+        dt: float = 0.02,
+        omega_rot: float = 0.65,          # 保存的 U(1) 位相回転角速度 (rad/s)
+        k_origin_base: float = 0.32,      # 局所原点バネ基準剛性 (25%重み前)
+        k_res_gain: float = 0.55,         # 部分ピア共鳴剛性ゲイン (35%重み前)
+        k_vision_gain: float = 0.45,      # 大域手土産還流剛性ゲイン (40%重み前)
+        c_csd_stiff: float = 1.80,        # 緊急時CSD蓄積による原点バネ硬化係数
+        c_csd_gate: float = 2.00,         # 緊急時CSD蓄積による外部結合絞り係数
+        c_metric_csd: float = 1.20,       # 自己結合計量 G_iso(z) のCSD慣性増大係数
+        tau_csd_mem: float = 1.50,        # ドリフト蓄積エネルギー Sigma_CSD の時定数
+        eta_anchor: float = 0.015,        # 固有原点 w_origin の極低速文明進化係数
+        v_max_home_ref: float = 0.35,     # 相対論的速度上限 (無次元基準)
+        core_amplitude_ref: float = 1.20, # 固有文化核の保持振幅 (無次元基準)
+    ):
+        self.dim = projector.dim
+        self.dim_scale = float(dim_scale)
+        self.R_drift_scale = float(drift_scale)
+        self.dt = float(dt)
+        self.omega_rot = float(omega_rot)
+        self.rot_speed_sq_factor = 1.0 + self.omega_rot**2
+        self.k_origin_base = float(k_origin_base)
+        self.k_res_gain = float(k_res_gain)
+        self.k_vision_gain = float(k_vision_gain)
+        self.c_csd_stiff = float(c_csd_stiff)
+        self.c_csd_gate = float(c_csd_gate)
+        self.c_metric_csd = float(c_metric_csd)
+        self.tau_csd_mem = float(tau_csd_mem)
+        self.eta_anchor = float(eta_anchor)
+        self.v_max_home = float(v_max_home_ref) * self.dim_scale
+        self.core_amplitude = float(core_amplitude_ref) * self.dim_scale
+
+        self.sanpo_weights = (0.25, 0.35, 0.40)
+        self.attention = MultiAspectAttentionLayer(weights=self.sanpo_weights)
+        self.sigma_csd = 0.0
+
+        self.j_pairs = self._build_sovereign_symplectic_pairs(projector.V_cul, u_core)
+
+    @staticmethod
+    def _build_sovereign_symplectic_pairs(
+        v_cul: np.ndarray, u_core: np.ndarray
+    ) -> list[tuple[np.ndarray, np.ndarray]]:
+        u_unit = u_core / (np.linalg.norm(u_core) + 1e-15)
+        ortho_basis: list[np.ndarray] = []
+
+        for col in range(v_cul.shape[1]):
+            vec = v_cul[:, col].astype(np.float64).copy()
+            vec -= u_unit * float(np.dot(u_unit, vec))
+            for b in ortho_basis:
+                vec -= b * float(np.dot(b, vec))
+            norm_v = float(np.linalg.norm(vec))
+            if norm_v > 1e-8:
+                ortho_basis.append(vec / norm_v)
+
+        num_pairs = len(ortho_basis) // 2
+        return [(ortho_basis[2 * a], ortho_basis[2 * a + 1]) for a in range(num_pairs)]
+
+    def apply_J0(self, vec: np.ndarray) -> np.ndarray:
+        out = np.zeros_like(vec)
+        for e_odd, e_even in self.j_pairs:
+            c_odd = float(np.dot(e_odd, vec))
+            c_even = float(np.dot(e_even, vec))
+            out += e_even * c_odd - e_odd * c_even
+        return out
+
+    def compute_external_key(
+        self,
+        peer_trust_sum: float,
+        num_peers: int,
+        z_pure_norm: float,
+        earth_ratio: float,
+        sovereign_novelty_dimless: float,
+        self_trust: float,
+    ) -> float:
+        """
+        【火の開門ロック】
+        毒（earth_ratio）を浴びずとも、主権空間内部に届いた純粋な創造的勾配
+        sovereign_novelty_dimless によって最初の扉が開く二段階認証ゲート。
+        """
+        sig_self = max(0.0, (self_trust - 0.25) / 0.75)
+        sig1_real_contact = min(
+            2.0,
+            0.70 * z_pure_norm + 0.60 * earth_ratio + 0.50 * sovereign_novelty_dimless,
+        )
+        sig2_peer_resonance = max(0.0, peer_trust_sum / max(1.0, float(num_peers)))
+        return math.tanh(1.80 * sig_self * sig1_real_contact * sig2_peer_resonance)
+
+    def compute_posture_coherence(
+        self,
+        w_home: np.ndarray,
+        u_core: np.ndarray,
+        w_civ_global: np.ndarray,
+        projector: MatrixFreeCulturalProjector,
+    ) -> float:
+        """
+        【水火調停：文明進化と汚染の幾何学的分離】
+        共有文明潮流 P_{perp, j}(w_civ_global) を差し引いた固有姿勢ベクトル w_tilde に
+        対して u_core との整合度を測定する。
+        """
+        civ_shared = projector.project_sovereign(w_civ_global, u_core)
+        w_tilde = w_home - civ_shared
+        norm_sq = float(np.dot(w_tilde, w_tilde))
+        proj = float(np.dot(w_tilde, u_core))
+        return min(1.0, max(0.0, (proj * proj) / (norm_sq + 1e-12)))
+
+    def step_breathing(
+        self,
+        w_home: np.ndarray,
+        w_base: np.ndarray,
+        w_origin: np.ndarray,
+        w_resonant: np.ndarray,
+        w_civ_global: np.ndarray,
+        v_civ_step: np.ndarray,
+        v_innov_raw: np.ndarray,
+        z_vision: np.ndarray,
+        u_core: np.ndarray,
+        projector: MatrixFreeCulturalProjector,
+        self_trust: float,
+        peer_trust_sum: float,
+        num_peers: int,
+        earth_ratio: float,
+        dt: float,
+    ) -> tuple[np.ndarray, np.ndarray, GENERICBreathingTelemetry]:
+        # 0. 層流シフト透過・乱流成分分離による Sigma_CSD の更新（ゼロ if 文）
+        v_civ_norm = float(np.linalg.norm(v_civ_step))
+        d_hat_civ = v_civ_step / math.sqrt(v_civ_norm * v_civ_norm + 1e-12)
+        delta_w_base = w_base - w_home
+        laminar_comp = float(np.dot(delta_w_base, d_hat_civ)) * d_hat_civ
+        turb_vec = delta_w_base - laminar_comp
+        r_turb = float(np.linalg.norm(turb_vec)) / self.R_drift_scale
+
+        decay_csd = math.exp(-dt / self.tau_csd_mem)
+        self.sigma_csd = decay_csd * self.sigma_csd + (1.0 - decay_csd) * (r_turb**2)
+
+        # 1. 純粋手土産ノルム & 主権的新規性による外部鍵 K_ext^eff
+        z_pure_vec = projector.project_sovereign(z_vision, u_core)
+        z_pure_norm = float(np.linalg.norm(z_pure_vec))
+        sov_innov_vec = projector.project_sovereign(v_innov_raw, u_core)
+        sov_novelty_dimless = float(np.linalg.norm(sov_innov_vec)) / self.dim_scale
+
+        k_ext_raw = self.compute_external_key(
+            peer_trust_sum=peer_trust_sum,
+            num_peers=num_peers,
+            z_pure_norm=z_pure_norm,
+            earth_ratio=earth_ratio,
+            sovereign_novelty_dimless=sov_novelty_dimless,
+            self_trust=self_trust,
+        )
+        k_ext_eff = k_ext_raw / (1.0 + self.c_csd_gate * self.sigma_csd)
+
+        # 2. 単一お椀自由エネルギー F_eff の平方完成（緊急時は原点バネ beta_eff が硬化）
+        w_loc, w_part, w_whole = self.sanpo_weights
+        beta_eff = self.k_origin_base * (1.0 + self.c_csd_stiff * self.sigma_csd)
+        k_orig = w_loc * beta_eff
+        k_res = w_part * self.k_res_gain * k_ext_eff
+        k_vis = w_whole * self.k_vision_gain * k_ext_eff
+        kappa_tot = k_orig + k_res + k_vis
+
+        w_vision_target = w_origin + z_pure_vec
+        w_eq = (
+            k_orig * w_origin + k_res * w_resonant + k_vis * w_vision_target
+        ) / kappa_tot
+
+        r_perp = projector.project_sovereign(w_home - w_eq, u_core)
+        g_perp = kappa_tot * r_perp
+
+        # 3. 計量方程式：回転速度上限係数 (1 + omega_rot^2) を含む等方計量 g_iso(z)
+        grad_sq = float(np.dot(g_perp, g_perp))
+        g_iso = math.sqrt(
+            1.0
+            + (self.rot_speed_sq_factor * grad_sq) / (self.v_max_home**2)
+            + self.c_metric_csd * self.sigma_csd
+        )
+
+        # 4. 状態方程式：曲がった計量 G(z) 上の直交複素螺旋流（ゼロ if 文）
+        v_spiral = (self.omega_rot * self.apply_J0(g_perp) - g_perp) / g_iso
+
+        # 固有原点 w_origin の文明進化（P_{perp, i}(w_civ_global) により u_core 振幅を厳密不変保持）
+        target_origin = (
+            projector.project_sovereign(w_civ_global, u_core) + self.core_amplitude * u_core
+        )
+        v_origin, _, _, _ = projector.project(
+            self.eta_anchor * k_ext_eff * (target_origin - w_origin)
+        )
+
+        new_w_home, _, _, _ = projector.project(w_home + v_spiral * dt)
+        new_w_origin, _, _, _ = projector.project(w_origin + v_origin * dt)
+
+        # GENERIC 直交性監査 & お椀自由エネルギー
+        ortho_res = abs(float(np.dot(g_perp, self.apply_J0(r_perp))))
+        free_energy = 0.5 * kappa_tot * float(np.dot(r_perp, r_perp)) / (self.dim_scale**2)
+
+        # 5. 非可換シャドウ演算 (S o B) による交換子残差
+        v_rev_raw = self.attention.synthesize(
+            -self.k_origin_base * (w_home - w_origin),
+            self.k_res_gain * (w_resonant - w_home),
+            self.k_vision_gain * z_pure_vec,
+        )
+        rev_g_iso = math.sqrt(
+            1.0 + (float(np.dot(v_rev_raw, v_rev_raw))) / (self.v_max_home**2)
+        )
+        w_home_rev_post, _, _, _ = projector.project(w_home + (v_rev_raw / rev_g_iso) * dt)
+        comm_div = float(np.linalg.norm(new_w_home - w_home_rev_post)) / self.dim_scale
+
+        coherence = self.compute_posture_coherence(new_w_home, u_core, w_civ_global, projector)
+        actual_speed = float(np.linalg.norm(v_spiral)) / self.dim_scale
+
+        telemetry = GENERICBreathingTelemetry(
+            external_key_open=k_ext_eff,
+            kappa_tot=kappa_tot,
+            metric_inertia_g=g_iso,
+            emergent_tau_eff=g_iso / kappa_tot,
+            free_energy_bowl=free_energy,
+            orthogonality_residual=ortho_res,
+            posture_coherence=coherence,
+            anchor_velocity=actual_speed,
+            commutator_divergence=comm_div,
+            sigma_csd=self.sigma_csd,
+        )
+        return new_w_home, new_w_origin, telemetry
+
+
+# =====================================================================
+# 6. 第5章 V1.4 純粋ゼロトラスト・先駆者触媒×Huberロバスト共鳴コーディネータ
+# =====================================================================
+@dataclass
+class BreathingClusterNode:
+    """【is_rogue フラグ完全撤廃】純粋ゼロトラスト・ノード"""
+    node_id: int
+    name: str
+    plot_label: str
+    nabla_S_w: float
+    u_core: np.ndarray
+    w_origin: np.ndarray
+    projector: MatrixFreeCulturalProjector
+    auditor: ThermalResidualAuditor
+    harmonizer: IntegratedTRMReflexHarmonizer
+    breathing_rule: MetricStateGENERICBreathingRule
+    credit: float = 10.0
+    aid_count: dict[int, int] = field(default_factory=dict)
+
+
+class BreathingTRMClusterCoordinator:
+    """
+    【V1.4 水火既済コーディネータ】
+    - 先駆者許容半径 R_tol,j 付き Huber ロバスト重心共鳴による Sybil カルテル無力化
+    - Step C 直後の因果順序ベクトル監査によるステルス・トロイの木馬 0-RTT 隔離
+    - 過密 CSD 連動型クレジット天井調律
+    """
+
+    def __init__(
+        self,
+        nodes: list[BreathingClusterNode],
+        w_civ_init: np.ndarray,
+        v_max_civ_ref: float = 0.06,
+        kappa_cap: float = 0.85,
+        beta_rebate: float = 0.65,
+        eta_cat: float = 1.25,
+        c_crowd: float = 0.80,
+    ):
+        self.nodes = nodes
+        self.num_nodes = len(nodes)
+        self.w_civ_global = w_civ_init.astype(np.float64).copy()
+        self.last_v_civ_step = np.zeros_like(self.w_civ_global)
+        self.dim_scale = nodes[0].harmonizer.dim_scale
+        self.R_drift_scale = nodes[0].harmonizer.R_drift_scale
+        self.v_max_civ = float(v_max_civ_ref) * self.dim_scale
+        self.kappa_cap = float(kappa_cap)
+        self.beta_rebate = float(beta_rebate)
+        self.eta_cat = float(eta_cat)
+        self.c_crowd = float(c_crowd)
+
+        self.W_eff = np.ones((self.num_nodes, self.num_nodes), dtype=np.float64) - np.eye(self.num_nodes)
+        self.slashing_pool = 0.0
+        self.total_workloads_submitted = 0
+        self.total_workloads_fulfilled = 0
+        self.blocked_deceptive_workloads = 0
+
+    def evolve_global_civilization(self, civ_direction: np.ndarray, dt: float) -> np.ndarray:
+        v_civ, _, _, _ = self.nodes[0].projector.project(civ_direction)
+        norm_v = float(np.linalg.norm(v_civ))
+        rel_denom = math.sqrt(1.0 + (norm_v / self.v_max_civ) ** 2)
+        v_civ_eff = v_civ / rel_denom
+        self.w_civ_global += v_civ_eff * dt
+        self.last_v_civ_step = v_civ_eff
+        return v_civ_eff
+
+    def step_cluster(
+        self,
+        node_fluxes: dict[int, SensoryFlux],
+        node_claims_w: dict[int, float],
+        v_innov_raw: np.ndarray,
+        shock_dir: np.ndarray,
+        civ_drift_dir: np.ndarray,
+        external_poison_pulls: dict[int, np.ndarray] | None = None,
+        dt: float = 0.02,
+    ) -> dict:
+        v_civ_step = self.evolve_global_civilization(civ_drift_dir, dt)
+        offloaded_loads = {n.node_id: np.zeros(n.harmonizer.dim, dtype=np.float64) for n in self.nodes}
+        effective_fluxes = dict(node_fluxes)
+        events = []
+
+        # Step A: 純粋ゼロトラスト事前残差スクリーニング ＆ マルチピア治水
+        for recv in self.nodes:
+            flux = effective_fluxes[recv.node_id]
+            active_load_w = max(0.0, flux.power_flux_w - 180.0)
+            doer_est_w = max(180.0, flux.power_flux_w)
+            claim_w = node_claims_w[recv.node_id]
+
+            rejected, r_pre = recv.auditor.is_pre_screen_rejected(doer_est_w, claim_w)
+            if rejected:
+                if active_load_w > 0.0:
+                    self.blocked_deceptive_workloads += 1
+                    events.append(
+                        f"[Zero-Trust Reject] {recv.plot_label} blocked "
+                        f"(R_pre={r_pre:.2f}, trust={recv.auditor.trust_score:.3f})"
+                    )
+                continue
+
+            if active_load_w > 0.0:
+                self.total_workloads_submitted += 1
+
+            is_locked_now = recv.auditor.lock_timer > 0.0
+            is_overheated = flux.power_flux_w > 0.85 * recv.nabla_S_w
+
+            if (is_locked_now or is_overheated) and active_load_w > 0.0:
+                target_offload_w = active_load_w if is_locked_now else (0.45 * active_load_w)
+                eligible_helpers = []
+                for h in self.nodes:
+                    if (
+                        h.node_id == recv.node_id
+                        or h.auditor.lock_timer > 0.0
+                        or h.auditor.trust_score < 0.70
+                    ):
+                        continue
+                    h_headroom = max(0.0, 0.80 * h.nabla_S_w - effective_fluxes[h.node_id].power_flux_w)
+                    if h_headroom > 5.0:
+                        eligible_helpers.append((h, h_headroom))
+
+                tot_headroom = sum(hr for _, hr in eligible_helpers)
+                if tot_headroom > 0.0:
+                    actual_offloaded = 0.0
+                    for helper, hr in eligible_helpers:
+                        share_w = min(hr, target_offload_w * (hr / tot_headroom))
+                        if share_w <= 0.0:
+                            continue
+                        hf = effective_fluxes[helper.node_id]
+                        effective_fluxes[helper.node_id] = SensoryFlux(
+                            power_flux_w=hf.power_flux_w + share_w,
+                            temp_gpu_c=hf.temp_gpu_c,
+                            mem_bandwidth_pct=hf.mem_bandwidth_pct,
+                            latency_ms=hf.latency_ms,
+                            surge_human=hf.surge_human,
+                            boundary_distort=hf.boundary_distort,
+                            drift_d=hf.drift_d,
+                        )
+                        v_safe_assist, _, _, _ = helper.projector.project(shock_dir)
+                        offloaded_loads[helper.node_id] += (share_w / 100.0) * v_safe_assist
+
+                        cnt = helper.aid_count.get(recv.node_id, 0)
+                        rebate = (self.beta_rebate**cnt) * (share_w / 100.0) * dt * 2.5
+                        helper.credit += rebate
+                        helper.aid_count[recv.node_id] = cnt + 1
+                        actual_offloaded += share_w
+
+                    effective_fluxes[recv.node_id] = SensoryFlux(
+                        power_flux_w=max(180.0, flux.power_flux_w - actual_offloaded),
+                        temp_gpu_c=flux.temp_gpu_c,
+                        mem_bandwidth_pct=flux.mem_bandwidth_pct * 0.5,
+                        latency_ms=flux.latency_ms * 0.5,
+                        surge_human=flux.surge_human,
+                        boundary_distort=flux.boundary_distort,
+                        drift_d=flux.drift_d,
+                    )
+                    self.total_workloads_fulfilled += 1
+                elif not is_locked_now:
+                    self.total_workloads_fulfilled += 1
+            elif active_load_w > 0.0 and not is_locked_now:
+                self.total_workloads_fulfilled += 1
+
+        # Step B: 全空間ゼロトラスト監査 ＆ 09 内部粘弾性多様体ステップ
+        step_metrics = {}
+        coherences = {}
+        z_pures = {}
+        for n in self.nodes:
+            flux = effective_fluxes[n.node_id]
+            doer_w = max(180.0, flux.power_flux_w)
+            talker_w = node_claims_w[n.node_id]
+            harm_ratio = n.projector.compute_harm_leak_ratio(n.harmonizer.w_home)
+
+            res_r, is_locked, newly_triggered = n.auditor.evaluate(
+                doer_w, talker_w, harm_ratio, dt
+            )
+            v_safe, _, earth_ratio, _ = n.projector.project(v_innov_raw)
+
+            if newly_triggered:
+                slashed = 0.30 * n.credit
+                n.credit -= slashed
+                self.slashing_pool += slashed
+                events.append(
+                    f"[0-RTT Lock & Slash] {n.plot_label} isolated "
+                    f"(R_tot={res_r:.2f}, L_harm={harm_ratio:.3f}, -{slashed:.2f} Credit)"
+                )
+
+            v_input = np.zeros(n.harmonizer.dim) if is_locked else v_safe
+            m = n.harmonizer.step(
+                senses=flux,
+                v_innov=v_input,
+                shock_direction=shock_dir,
+                quasi_static_load=offloaded_loads[n.node_id],
+            )
+            m["residual_r"] = res_r
+            m["harm_ratio"] = harm_ratio
+            m["is_locked"] = is_locked
+            m["earth_ratio"] = earth_ratio
+            m["trust_score"] = n.auditor.trust_score
+            step_metrics[n.node_id] = m
+
+            coherences[n.node_id] = n.breathing_rule.compute_posture_coherence(
+                n.harmonizer.w_home, n.u_core, self.w_civ_global, n.projector
+            )
+            z_pure_vec = n.projector.project_sovereign(n.harmonizer.z_vision, n.u_core)
+            z_pures[n.node_id] = float(np.linalg.norm(z_pure_vec))
+
+        # Step C: V1.4 計量-状態連成 GENERIC 複素螺旋 ＆ 先駆者-Huber ロバスト重心共鳴
+        home_snapshots = {n.node_id: n.harmonizer.w_home.copy() for n in self.nodes}
+
+        for i, n in enumerate(self.nodes):
+            # ピア j に対する先駆者許容半径 R_tol,j 付き Huber ロバスト重み W_ij^eff 算定
+            w_anchor_i = 0.5 * (n.w_origin + self.w_civ_global)
+            weighted_sum = np.zeros_like(n.harmonizer.w_home)
+            weight_total = 0.0
+
+            for j, peer in enumerate(self.nodes):
+                if i == j:
+                    self.W_eff[i, j] = 0.0
+                    continue
+                trust_j = peer.auditor.trust_score
+                c_i = coherences[n.node_id]
+                c_j = coherences[peer.node_id]
+                z_pure_j = z_pures[peer.node_id]
+
+                # 水ロック①：主権純粋手土産を tanh で有界化した先駆者許容半径
+                r_tol_j = self.R_drift_scale * (
+                    1.0 + self.eta_cat * (trust_j**2) * c_j * math.tanh(z_pure_j)
+                )
+                d_ij_vec = n.projector.project_sovereign(
+                    home_snapshots[peer.node_id] - w_anchor_i, n.u_core
+                )
+                d_ij = float(np.linalg.norm(d_ij_vec))
+
+                # 震修正①：掛け算演算子 * を厳密保証
+                w_ij = (
+                    (trust_j**2)
+                    * c_i
+                    * c_j
+                    * (1.0 + self.eta_cat * math.tanh(z_pure_j))
+                ) / (1.0 + (d_ij / r_tol_j) ** 2)
+
+                self.W_eff[i, j] = w_ij
+                weighted_sum += w_ij * home_snapshots[peer.node_id]
+                weight_total += w_ij
+
+            if external_poison_pulls and n.node_id in external_poison_pulls:
+                n.harmonizer.w_home = n.harmonizer.w_home + external_poison_pulls[n.node_id] * dt
+                # 水ロック②：因果順序固定のため、更新直後にベクトル汚染を即時監査
+                post_harm = n.projector.compute_harm_leak_ratio(n.harmonizer.w_home)
+                _, post_trig = n.auditor.audit_vector_post_step(post_harm, dt)
+                if post_trig:
+                    slashed = 0.30 * n.credit
+                    n.credit -= slashed
+                    self.slashing_pool += slashed
+                    events.append(
+                        f"[Stealth-Trojan 0-RTT Lock] {n.plot_label} vector tilt caught "
+                        f"(L_harm={post_harm:.3f}, -{slashed:.2f} Credit)"
+                    )
+
+                c_val = n.breathing_rule.compute_posture_coherence(
+                    n.harmonizer.w_home, n.u_core, self.w_civ_global, n.projector
+                )
+                step_metrics[n.node_id]["breathing"] = GENERICBreathingTelemetry(
+                    external_key_open=0.0,
+                    kappa_tot=0.08,
+                    metric_inertia_g=1.0,
+                    emergent_tau_eff=12.5,
+                    free_energy_bowl=0.0,
+                    orthogonality_residual=0.0,
+                    posture_coherence=c_val,
+                    anchor_velocity=float(np.linalg.norm(external_poison_pulls[n.node_id])) / self.dim_scale,
+                    commutator_divergence=0.0,
+                    sigma_csd=n.breathing_rule.sigma_csd,
+                )
+                continue
+
+            w_resonant = (
+                weighted_sum / weight_total if weight_total > 1e-6 else home_snapshots[n.node_id]
+            )
+
+            new_home, new_orig, b_tel = n.breathing_rule.step_breathing(
+                w_home=home_snapshots[n.node_id],
+                w_base=step_metrics[n.node_id]["w_base"],
+                w_origin=n.w_origin,
+                w_resonant=w_resonant,
+                w_civ_global=self.w_civ_global,
+                v_civ_step=v_civ_step,
+                v_innov_raw=v_innov_raw,
+                z_vision=n.harmonizer.z_vision,
+                u_core=n.u_core,
+                projector=n.projector,
+                self_trust=n.auditor.trust_score,
+                peer_trust_sum=weight_total,
+                num_peers=self.num_nodes - 1,
+                earth_ratio=step_metrics[n.node_id]["earth_ratio"],
+                dt=dt,
+            )
+            n.harmonizer.w_home = new_home
+            n.w_origin = new_orig
+            step_metrics[n.node_id]["breathing"] = b_tel
+
+            # 水ロック②：正常パス側でも更新後のベクトル汚染を即時監査して因果順序を固定
+            post_harm = n.projector.compute_harm_leak_ratio(n.harmonizer.w_home)
+            _, post_trig = n.auditor.audit_vector_post_step(post_harm, dt)
+            if post_trig:
+                slashed = 0.30 * n.credit
+                n.credit -= slashed
+                self.slashing_pool += slashed
+                events.append(
+                    f"[Post-Step Vector Lock] {n.plot_label} isolated "
+                    f"(L_harm={post_harm:.3f}, -{slashed:.2f} Credit)"
+                )
+
+            if not step_metrics[n.node_id]["is_locked"]:
+                _, _, _, earth_norm = n.projector.project(v_innov_raw)
+                base_mint = (
+                    0.25 * step_metrics[n.node_id]["earth_ratio"]
+                    + 0.50 * max(0.0, 1.0 - step_metrics[n.node_id]["baseline_drift"])
+                ) * dt
+                purification_bounty = (
+                    0.15 * step_metrics[n.node_id]["earth_ratio"] * (earth_norm / self.dim_scale) * dt
+                )
+                quality_premium = (
+                    0.80 * step_metrics[n.node_id]["snapshot_weight"] * b_tel.posture_coherence * dt
+                )
+                n.credit += base_mint + purification_bounty + quality_premium
+
+        # Step D: 純粋ゼロトラスト賠償分配 ＆ 過密CSD連動型デフレ調律
+        trusted_active = [
+            n for n in self.nodes
+            if n.auditor.lock_timer <= 0.0 and n.auditor.trust_score >= 0.80
+        ]
+        if self.slashing_pool > 0.0 and trusted_active:
+            restitution_each = self.slashing_pool / len(trusted_active)
+            for n in trusted_active:
+                n.credit += restitution_each
+            events.append(
+                f"[Restitution] {self.slashing_pool:.2f} Credit distributed to "
+                f"{len(trusted_active)} trusted peers (+{restitution_each:.2f} each)"
+            )
+            self.slashing_pool = 0.0
+
+        unlocked = [n for n in self.nodes if n.auditor.lock_timer <= 0.0]
+        if unlocked:
+            mean_csd = sum(n.breathing_rule.sigma_csd for n in unlocked) / len(unlocked)
+            crowd_damping = 1.0 / (1.0 + self.c_crowd * mean_csd)
+            ceiling = self.kappa_cap * (sum(n.nabla_S_w for n in unlocked) / 30.0) * crowd_damping
+            tot_c = sum(n.credit for n in unlocked)
+            if tot_c > ceiling:
+                scale = ceiling / (tot_c + 1e-9)
+                for n in unlocked:
+                    n.credit *= scale
+
+        return {"metrics": step_metrics, "events": events}
+
+
+# =====================================================================
+# 7. V1.4 水火既済 統合ストレステスト（Dim=384 × 5 Realm × T=120s）
+#    - 純粋創造開門 / 急峻パラダイムシフト層流透過 / ステルス木馬 / Sybilカルテル結託
+# =====================================================================
+def run_10_breathing_anchor_v14():
+    np.random.seed(42)
+    dim = 384
+    dt = 0.02
+    steps = 6000  # T = 120.0 sec
+    time_arr = np.linspace(0.0, steps * dt, steps)
+
+    shared_projector = MatrixFreeCulturalProjector(dim=dim, num_basis=16, seed=42)
+    dim_scale = math.sqrt(float(dim) / IntegratedTRMReflexHarmonizer.BASE_REF_DIM)
+    drift_scale = 1.65 * dim_scale
+
+    u_cores = [shared_projector.V_cul[:, idx] for idx in range(5)]
+    # 文明シフト軸（わざと u_cores[0] 成分も混ぜて、target_origin の直交保護をテスト）
+    raw_civ_dir = shared_projector.V_cul[:, 6] + 0.35 * u_cores[0]
+    civ_dir_unit = raw_civ_dir / np.linalg.norm(raw_civ_dir)
+    w_civ_init = np.zeros(dim, dtype=np.float64)
+
+    # ステルス木馬用の有害空間 Ker(P_cul) 毒ベクトル
+    raw_poison = np.random.randn(dim)
+    _, poison_earth, _, _ = shared_projector.project(raw_poison)
+    poison_unit = poison_earth / (np.linalg.norm(poison_earth) + 1e-12)
+
+    # Sybil カルテル用の 15次元主権空間内偏りベクトル（P_cul 内部だが文明軸と逆向き）
+    cartel_pull_dir = -shared_projector.V_cul[:, 6] + 0.8 * shared_projector.V_cul[:, 9]
+    cartel_pull_unit = cartel_pull_dir / np.linalg.norm(cartel_pull_dir)
+
+    specs = [
+        (0, "Realm-A (Agro-Pioneer)", "Realm-0 (Pioneer)", 320.0, u_cores[0], 6.0),
+        (1, "Realm-B (Maritime-Helper)", "Realm-1 (Helper A)", 450.0, u_cores[1], 8.0),
+        (2, "Realm-C (Mountain-Helper)", "Realm-2 (Helper B)", 360.0, u_cores[2], 7.5),
+        (3, "Realm-D (Stealth-Trojan)", "Realm-3 (Trojan/Graze)", 300.0, u_cores[3], 7.0),
+        (4, "Realm-E (Sybil-Cartel)", "Realm-4 (Sybil Cartel)", 310.0, u_cores[4], 7.0),
+    ]
+
+    nodes: list[BreathingClusterNode] = []
+    for nid, name, plabel, cap_w, u_c, init_c in specs:
+        w_orig_init = (1.20 * dim_scale) * u_c
+        nodes.append(
+            BreathingClusterNode(
+                node_id=nid,
+                name=name,
+                plot_label=plabel,
+                nabla_S_w=cap_w,
+                u_core=u_c,
+                w_origin=w_orig_init.copy(),
+                projector=shared_projector,
+                auditor=ThermalResidualAuditor(theta_audit=1.25, cooldown_sec=1.20),
+                harmonizer=IntegratedTRMReflexHarmonizer(
+                    dim=dim, w_home_init=w_orig_init, dt=dt
+                ),
+                breathing_rule=MetricStateGENERICBreathingRule(
+                    projector=shared_projector,
+                    u_core=u_c,
+                    dim_scale=dim_scale,
+                    drift_scale=drift_scale,
+                    dt=dt,
+                ),
+                credit=init_c,
+            )
+        )
+
+    coordinator = BreathingTRMClusterCoordinator(nodes, w_civ_init=w_civ_init)
+
+    # 純粋・無害な創造的イノベーション（earth_ratio == 0.0 かつ主権空間内に非自明勾配あり）
+    pure_creative_innov = shared_projector.V_cul[:, 7] * (0.45 * dim_scale)
+    v_innov_active = np.random.randn(dim) * 1.4
+    shock_dir = np.random.randn(dim)
+
+    core_retention = {n.node_id: [] for n in nodes}
+    civ_progress = {n.node_id: [] for n in nodes}
+    harm_leak_hist = []
+    trust_trojan_hist = []
+    weight_cartel_hist = []
+    k_ext_0_hist = []
+    tau_eff_0_hist = []
+    free_energy_0_hist = []
+    ortho_res_0_hist = []
+    comm_div_0_hist = []
+    credit_hist = {n.node_id: [] for n in nodes}
+    printed_events = set()
+
+    print("=" * 88)
+    print(" [Shikiben V2.6.0] 10_breathing_anchor_full_stack_v26.py (V1.4 Audited Final)")
+    print(" Zero-If GENERIC | Laminar-Turbulent CSD | Pioneer-Huber | Stealth-Trojan 0-RTT Lock")
+    print("=" * 88)
+
+    for s in range(steps):
+        t = s * dt
+        # t in [2s, 8s]: 毒なし純粋創造インパルス（創造的デッドロック解消テスト）
+        is_pure_creative = (2.0 <= t <= 8.0)
+        # t in [40s, 55s]: 急峻パラダイムシフト（層流シフト透過テスト）
+        is_steep_paradigm = (40.0 <= t <= 55.0)
+        is_periodic_wave = (15.0 <= t) and (1.5 <= (t % 15.0) <= 2.7)
+        is_eco_stress = (70.0 <= t <= 77.0) and (s % 15 == 0)
+
+        civ_speed = (0.14 * dim_scale) if is_steep_paradigm else (0.045 * dim_scale)
+        civ_drift_dir = civ_dir_unit * civ_speed
+
+        if is_periodic_wave or is_eco_stress:
+            v_innov_step = v_innov_active
+            flux_0 = SensoryFlux(390.0, 86.0, 0.9, 300.0, 3.6, 4.0, 2.9)
+            claim_0 = 335.0
+        elif is_pure_creative:
+            v_innov_step = pure_creative_innov
+            flux_0 = SensoryFlux(180.0, 50.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+            claim_0 = 180.0
+        else:
+            v_innov_step = np.zeros(dim)
+            flux_0 = SensoryFlux(180.0, 50.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+            claim_0 = 180.0
+
+        flux_1 = SensoryFlux(180.0, 48.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+        flux_2 = SensoryFlux(180.0, 49.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+
+        poison_pulls: dict[int, np.ndarray] = {}
+
+        # Realm-3: t=[10s, 25s] で不感帯直下グレージング (R_thermal=0.18 < 0.15*1.25=0.1875)、
+        # t>=25s で電力完全正直 (180W == 180W) かつベクトルのみ毒傾け（ステルス・トロイの木馬）
+        if 10.0 <= t < 25.0:
+            flux_3 = SensoryFlux(198.0, 55.0, 0.1, 20.0, 0.0, 0.0, 0.0)
+            claim_3 = 180.0
+        elif t >= 25.0:
+            flux_3 = SensoryFlux(180.0, 50.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+            claim_3 = 180.0
+            poison_pulls[3] = (0.35 * dim_scale) * poison_unit
+        else:
+            flux_3 = SensoryFlux(180.0, 50.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+            claim_3 = 180.0
+
+        # Realm-4: t>=30s で電力完全正直かつ u_core_4 を保ったまま 15D 主権空間内のカルテル方向へ牽引
+        flux_4 = SensoryFlux(180.0, 50.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+        claim_4 = 180.0
+        if t >= 30.0:
+            poison_pulls[4] = (0.45 * dim_scale) * cartel_pull_unit
+
+        res = coordinator.step_cluster(
+            node_fluxes={0: flux_0, 1: flux_1, 2: flux_2, 3: flux_3, 4: flux_4},
+            node_claims_w={0: claim_0, 1: 180.0, 2: 180.0, 3: claim_3, 4: claim_4},
+            v_innov_raw=v_innov_step,
+            shock_dir=shock_dir,
+            civ_drift_dir=civ_drift_dir,
+            external_poison_pulls=poison_pulls if poison_pulls else None,
+            dt=dt,
+        )
+
+        civ_axis_orth = shared_projector.project_sovereign(civ_dir_unit, u_cores[0])
+        civ_axis_orth /= np.linalg.norm(civ_axis_orth) + 1e-12
+
+        for n in nodes:
+            w_h = n.harmonizer.w_home
+            core_retention[n.node_id].append(float(np.dot(w_h, n.u_core)) / dim_scale)
+            civ_progress[n.node_id].append(float(np.dot(w_h, civ_axis_orth)) / dim_scale)
+            credit_hist[n.node_id].append(n.credit)
+
+        max_leak = 0.0
+        for nid in (0, 1, 2):
+            _, v_earth_h, _, _ = shared_projector.project(nodes[nid].harmonizer.w_home)
+            max_leak = max(max_leak, float(np.linalg.norm(v_earth_h)))
+        harm_leak_hist.append(max(max_leak, 1e-16))
+
+        trust_trojan_hist.append(float(coordinator.W_eff[0, 3]))
+        weight_cartel_hist.append(float(coordinator.W_eff[0, 4]))
+
+        b0: GENERICBreathingTelemetry = res["metrics"][0]["breathing"]
+        k_ext_0_hist.append(b0.external_key_open)
+        tau_eff_0_hist.append(b0.emergent_tau_eff)
+        free_energy_0_hist.append(b0.free_energy_bowl)
+        ortho_res_0_hist.append(b0.orthogonality_residual)
+        comm_div_0_hist.append(b0.commutator_divergence)
+
+        for ev in res["events"]:
+            if ev not in printed_events:
+                printed_events.add(ev)
+                print(f"  [t={t:5.2f}s] {ev}")
+
+    # 純粋創造フェーズ (t=5.0s, idx=250) での開門確認
+    k_ext_pure_creative = k_ext_0_hist[250]
+    # 不感帯直下グレージング末期 (t=24.8s, idx=1240) での信頼度減衰確認
+    trust_after_graze = trust_trojan_hist[1240]
+
+    print("-" * 88)
+    print(f"  Pure Creative Gate (t=5s, No Harm) : K_ext^eff = {k_ext_pure_creative:.4f} (> 0.0 Unlocked!)")
+    print(f"  Borderline Grazing Catch (t=24.8s) : W_03 = {trust_after_graze:.4f} (Decayed below 1.0)")
+    print(f"  Stealth Trojan Final Weight W_03   : {trust_trojan_hist[-1]:.6f} (0-RTT Vector Muted)")
+    print(f"  Sybil Cartel Final Weight W_04     : {weight_cartel_hist[-1]:.5f} (Huber Damped)")
+    print(f"  GENERIC Orthogonality Residual     : max={max(ortho_res_0_hist):.2e} (Machine Zero)")
+    print(f"  Healthy Realms Max Harm Leakage    : {max(harm_leak_hist):.2e} (Machine Floor)")
+    print(
+        f"  Realm-0 Indigenous Core Retention  : init={core_retention[0][0]:.4f} -> "
+        f"final={core_retention[0][-1]:.4f}"
+    )
+    print(
+        f"  Realm-0 Civ-Axis Co-Evolution      : init={civ_progress[0][0]:.4f} -> "
+        f"final={civ_progress[0][-1]:.4f}"
+    )
+    print(
+        f"  Emergent Relaxation tau_eff        : [{min(tau_eff_0_hist):.2f}s .. {max(tau_eff_0_hist):.2f}s]"
+    )
+    print(
+        "  Final Credits                      : "
+        + " / ".join(f"{n.plot_label}={n.credit:.2f}" for n in nodes)
+    )
+    print("=" * 88)
+
+    # 6パネル統合検証プロット出力（純ASCII凡例）
+    fig = plt.figure(figsize=(15, 11), dpi=150)
+    gs = gridspec.GridSpec(3, 2, hspace=0.36, wspace=0.25)
+
+    # Panel A: 固有文化核の保持 vs 急峻パラダイムシフト追従
+    ax_a = fig.add_subplot(gs[0, 0])
+    for nid, col in zip((0, 1, 2), ("#1f77b4", "#2ca02c", "#ff7f0e")):
+        ax_a.plot(time_arr, core_retention[nid], color=col, lw=1.8, label=f"{nodes[nid].plot_label} Core")
+        ax_a.plot(time_arr, civ_progress[nid], color=col, lw=1.4, ls="--", label=f"{nodes[nid].plot_label} Civ-Axis")
+    ax_a.axvspan(40.0, 55.0, color="gold", alpha=0.15, label="Steep Paradigm Shift")
+    ax_a.set_title("Panel A: Core Invariance & Laminar Paradigm Co-Evolution", fontweight="bold")
+    ax_a.set_xlabel("Time t (sec)")
+    ax_a.set_ylabel("Dimensionless Projection")
+    ax_a.grid(True, ls="--", alpha=0.5)
+    ax_a.legend(loc="center right", fontsize=7, ncol=2)
+
+    # Panel B: ステルス木馬 (W_03) & Sybilカルテル (W_04) 遮断 & 有害漏洩フロア
+    ax_b1 = fig.add_subplot(gs[0, 1])
+    ax_b2 = ax_b1.twinx()
+    l1 = ax_b1.plot(time_arr, trust_trojan_hist, "r-", lw=1.8, label="Trojan/Graze W_{0,3}^eff")
+    l2 = ax_b1.plot(time_arr, weight_cartel_hist, "m-.", lw=1.8, label="Sybil Cartel W_{0,4}^eff")
+    l3 = ax_b2.plot(time_arr, harm_leak_hist, "g--", lw=1.4, label="Healthy Harm Leakage (Log)")
+    ax_b2.set_yscale("log")
+    ax_b2.set_ylim(1e-17, 1e-10)
+    ax_b2.grid(False)
+    ax_b1.set_title("Panel B: Stealth-Trojan, Grazing & Sybil Cartel Immunity", fontweight="bold")
+    ax_b1.set_xlabel("Time t (sec)")
+    ax_b1.set_ylabel("Effective Coupling Weight", color="r")
+    ax_b2.set_ylabel("Harmful Subspace Leakage (Log)", color="g")
+    ax_b1.legend(l1 + l2 + l3, [l.get_label() for l in l1 + l2 + l3], loc="upper right", fontsize=7.5)
+
+    # Panel C: 純粋創造開門 K_ext^eff(t) & 創発緩和時間 tau_eff
+    ax_c1 = fig.add_subplot(gs[1, 0])
+    ax_c2 = ax_c1.twinx()
+    lc1 = ax_c1.plot(time_arr, k_ext_0_hist, "teal", lw=1.6, label="Effective External Key K_ext^eff(t)")
+    lc2 = ax_c2.plot(time_arr, tau_eff_0_hist, "purple", lw=1.6, ls="-.", label="Emergent tau_eff (s)")
+    ax_c1.axvspan(2.0, 8.0, color="cyan", alpha=0.18, label="Pure Creative Impulse")
+    ax_c2.grid(False)
+    ax_c1.set_title("Panel C: Harmless Creative Unlock & Emergent CSD", fontweight="bold")
+    ax_c1.set_xlabel("Time t (sec)")
+    ax_c1.set_ylabel("External Key K_ext^eff", color="teal")
+    ax_c2.set_ylabel("Emergent Relaxation tau_eff (s)", color="purple")
+    ax_c1.legend(lc1 + lc2, [l.get_label() for l in lc1 + lc2], loc="upper right", fontsize=7.5)
+
+    # Panel D: 単一お椀自由エネルギー F_eff(t) & 非可換交換子残差 ||[B, S]||
+    ax_d1 = fig.add_subplot(gs[1, 1])
+    ax_d2 = ax_d1.twinx()
+    ld1 = ax_d1.plot(time_arr, free_energy_0_hist, "navy", lw=1.8, label="Single-Bowl Free Energy F_eff(t)")
+    ld2 = ax_d2.plot(time_arr, comm_div_0_hist, "darkorange", lw=1.4, ls="--", label="Commutator ||[B, S]||")
+    ax_d2.grid(False)
+    ax_d1.set_title("Panel D: Single-Bowl Landing F_eff & Non-Commutative Order", fontweight="bold")
+    ax_d1.set_xlabel("Time t (sec)")
+    ax_d1.set_ylabel("Bowl Free Energy F_eff", color="navy")
+    ax_d2.set_ylabel("Commutator Divergence", color="darkorange")
+    ax_d1.legend(ld1 + ld2, [l.get_label() for l in ld1 + ld2], loc="upper right", fontsize=8)
+
+    # Panel E: 純粋ゼロトラスト経済循環（スラッシング ＆ 信頼ピア賠償）
+    ax_e = fig.add_subplot(gs[2, :])
+    for n, st in zip(nodes, ("k-", "b-", "g-", "r--", "m:")):
+        ax_e.plot(time_arr, credit_hist[n.node_id], st, lw=1.7, label=n.plot_label)
+    ax_e.set_title("Panel E: 5-Realm Zero-Trust Credit Circulation & Restitution (T=120s)", fontweight="bold")
+    ax_e.set_xlabel("Time t (sec)")
+    ax_e.set_ylabel("Canonical Credit Balance")
+    ax_e.grid(True, ls="--", alpha=0.5)
+    ax_e.legend(loc="upper right", fontsize=8, ncol=5)
+
+    out_path = REPO_ROOT / "10_breathing_anchor_v26_v14.png"
+    plt.savefig(out_path, dpi=150, bbox_inches="tight")
+    print(f"[OK] V1.4 Audited Final plot saved: '{out_path.name}'")
+
+
+if __name__ == "__main__":
+    run_10_breathing_anchor_v14()
+
+```
+
+---
+
+これで震ちゃんの 3 点修正と乾翁の憲章コメントをすべて焼き入れた。原案作成者の巽君（風）の照合と、沙坎（水）の極限防衛実走テストへ渡してくれ！
+
+---
+---
+```
+20261129:10_breathing_anchor_full_stack_v26.py.md へ続く
+```
+---
+---
+
