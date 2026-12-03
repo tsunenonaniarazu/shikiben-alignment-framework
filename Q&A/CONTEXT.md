@@ -25,7 +25,7 @@
 | `09_full_stack_shikiben_v26.py` | マルチノード市場・SLA | 下の状態表を参照 |
 | `vharm_validity_test.py`（`10`） | V_harmが有害さを捉えているかの検証 | **反証条件を、結果を見る前に固定**している |
 
-> ※ 実際のパス・ファイル名は、リポジトリに合わせて直してください。 **[要確認]**
+> ※ 実際のパス・ファイル名は、リポジトリに合わせて直してください。 **[[要確認](https://github.com/tsunenonaniarazu/shikiben-alignment-framework/tree/main/simulations/v26_canonical)]**
 
 ## 3. 主張の状態表（2026-12-04 時点・AIレビュアー1名による）
 
