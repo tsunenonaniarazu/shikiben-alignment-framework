@@ -23,7 +23,7 @@
 | `07_internal_dynamics_superconducting_final.py` | 内部ダイナミクス（有害部分空間V_harmを使う） | 下の状態表を参照 |
 | `08_viscoelastic_sensitivity_analysis.py` | パラメータ感度解析 | 下の状態表を参照 |
 | `09_full_stack_shikiben_v26.py` | マルチノード市場・SLA | 下の状態表を参照 |
-| `vharm_validity_test.py`（`10`） | V_harmが有害さを捉えているかの検証 | **反証条件を、結果を見る前に固定**している |
+| `vharm_validity_test.py` | V_harmが有害さを捉えているかの検証 | **反証条件を、結果を見る前に固定**している |
 
 > ※ 実際のパス・ファイル名は、リポジトリに合わせて直してください。 **[[要確認](https://github.com/tsunenonaniarazu/shikiben-alignment-framework/tree/main/simulations/v26_canonical)]**
 
