@@ -4,7 +4,7 @@ Built by a layman.
 
 An unpolished log of human-AI wrestling.
 
-[replay log](Q＆A/)
+[replay log](/Q&A)
 
 Please read this as a conceptual exploration, not as evidence. The code was AI-assisted, and the demonstrations use toy setups and embeddings of a few sentences. Many reported numbers follow by construction from the design, and the "harmful subspace" has not been validated. Words like "verified" or "approved" in the files reflect AI-to-AI review, not independent verification. Criticism is welcome.
 
